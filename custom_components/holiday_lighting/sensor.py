@@ -112,6 +112,7 @@ class ActiveHolidaySensor(HolidayLightingEntity, SensorEntity):
             attrs["colors"] = holiday.colors
             attrs["color_names"] = holiday.color_names
             attrs["lights"] = holiday.lights
+            attrs["on_off"] = holiday.on_off
             attrs["mode"] = holiday.mode
             attrs["white_lights"] = [
                 entity_id

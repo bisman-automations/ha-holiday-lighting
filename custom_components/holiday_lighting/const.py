@@ -20,6 +20,13 @@ CONF_COLOR_NAMES: Final = "color_names"
 CONF_START: Final = "start"
 CONF_END: Final = "end"
 CONF_LIGHTS: Final = "lights"
+# Plain on/off devices (switches, lights) turned on with the colors but not
+# part of them: per holiday, for every holiday night, and for default nights.
+CONF_ON_OFF: Final = "on_off"
+CONF_HOLIDAY_ON_OFF: Final = "holiday_on_off"
+CONF_DEFAULT_ON_OFF: Final = "default_on_off"
+# Domains an on/off device may come from.
+ON_OFF_DOMAINS: Final = ("light", "switch")
 CONF_MODE: Final = "mode"
 CONF_INTERVAL: Final = "interval"
 CONF_BRIGHTNESS: Final = "brightness"

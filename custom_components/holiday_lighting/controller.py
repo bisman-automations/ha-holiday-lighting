@@ -68,6 +68,8 @@ from .const import (
     CONF_DEFAULT_COLOR_NAMES,
     CONF_DEFAULT_COLORS,
     CONF_DEFAULT_LIGHTS,
+    CONF_DEFAULT_ON_OFF,
+    CONF_HOLIDAY_ON_OFF,
     CONF_INTERVAL,
     CONF_KEYWORD,
     CONF_KIND,
@@ -82,6 +84,7 @@ from .const import (
     CONF_NAME,
     CONF_OFF_TIME,
     CONF_ON_DURATION,
+    CONF_ON_OFF,
     CONF_RESPECT_MANUAL,
     CONF_SUN_ELEVATION,
     CONF_SUN_SOURCE,
@@ -105,6 +108,7 @@ from .const import (
     MODE_STATIC,
     MODES,
     MUSIC_DOMAIN,
+    ON_OFF_DOMAINS,
     STATUS_DISABLED,
     STATUS_DONE,
     STATUS_NO_HOLIDAY,
@@ -179,6 +183,9 @@ class Holiday:
     # Theme music: a playlist name or URI, or None for one found by name.
     music: str | None = None
     music_enabled: bool = True
+    # Plain on/off devices turned on with the colors (never given a color):
+    # the holiday's own plus the ones for every holiday night.
+    on_off: list[str] = field(default_factory=list)
 
     def as_mapping(self) -> dict[str, Any]:
         """Mapping form used by the schedule helpers."""
@@ -264,10 +271,50 @@ def _shown_as(command: dict[str, Any]) -> str:
     return "on"
 
 
+def _on_off_list(lights: list[str], *groups: Any) -> list[str]:
+    """On/off devices from the given lists, in order, once each, leaving out
+    anything already shown in color (a light in the colors gets its color)."""
+    return [
+        e
+        for e in dict.fromkeys(e for group in groups for e in (group or []))
+        if e not in lights
+    ]
+
+
+def _service_calls(
+    hass: HomeAssistant,
+    service: str,
+    entity_ids: list[str],
+    context: Context,
+    light_data: Mapping[str, Any] | None = None,
+) -> list:
+    """turn_on/turn_off calls for lights and switches, one per domain.
+
+    `light_data` (such as a transition) goes only to the lights.
+    """
+    by_domain: dict[str, list[str]] = {}
+    for entity_id in entity_ids:
+        domain = entity_id.split(".", 1)[0]
+        by_domain.setdefault(
+            domain if domain in ON_OFF_DOMAINS else LIGHT_DOMAIN, []
+        ).append(entity_id)
+    calls = []
+    for domain, ids in by_domain.items():
+        data: dict[str, Any] = {ATTR_ENTITY_ID: ids}
+        if domain == LIGHT_DOMAIN and light_data:
+            data.update(light_data)
+        calls.append(
+            hass.services.async_call(
+                domain, service, data, blocking=True, context=context
+            )
+        )
+    return calls
+
+
 @callback
 def _is_light_command(event_data: Mapping[str, Any]) -> bool:
-    """A light on/off/toggle service call (light.* or homeassistant.*)."""
-    return event_data.get(ATTR_DOMAIN) in (LIGHT_DOMAIN, "homeassistant") and (
+    """An on/off/toggle service call for lights or switches (or homeassistant.*)."""
+    return event_data.get(ATTR_DOMAIN) in (*ON_OFF_DOMAINS, "homeassistant") and (
         event_data.get(ATTR_SERVICE) in (SERVICE_TURN_ON, SERVICE_TURN_OFF, "toggle")
     )
 
@@ -323,6 +370,8 @@ class HolidayLightingController:
         self._rng = random.Random()
 
         default_lights = list(entry.options.get(CONF_DEFAULT_LIGHTS, []))
+        # On/off devices for every holiday night.
+        holiday_on_off = list(entry.options.get(CONF_HOLIDAY_ON_OFF) or [])
         self.holidays: dict[str, Holiday] = {}
         for subentry_id, subentry in entry.subentries.items():
             if subentry.subentry_type != SUBENTRY_HOLIDAY:
@@ -349,12 +398,22 @@ class HolidayLightingController:
                 keyword=(data.get(CONF_KEYWORD) or "").strip() or None,
                 music=(data.get(CONF_MUSIC) or "").strip() or None,
                 music_enabled=bool(data.get(CONF_MUSIC_ENABLED, True)),
+                on_off=_on_off_list(
+                    list(data.get(CONF_LIGHTS) or default_lights),
+                    holiday_on_off,
+                    data.get(CONF_ON_OFF),
+                ),
             )
 
         options = entry.options
-        # Colors for nights with no holiday (empty: lights stay off).
+        # Colors and on/off devices for nights with no holiday (neither:
+        # everything stays off). On/off devices alone are allowed: the
+        # default lights then stay off and only those devices come on.
         self.default_holiday: Holiday | None = None
-        if default_colors := list(options.get(CONF_DEFAULT_COLORS) or []):
+        default_colors = list(options.get(CONF_DEFAULT_COLORS) or [])
+        default_on_off = list(options.get(CONF_DEFAULT_ON_OFF) or [])
+        if default_colors or default_on_off:
+            color_lights = default_lights if default_colors else []
             self.default_holiday = Holiday(
                 id=DEFAULT_HOLIDAY_ID,
                 name=DEFAULT_HOLIDAY_NAME,
@@ -364,11 +423,12 @@ class HolidayLightingController:
                 color_names=list(
                     options.get(CONF_DEFAULT_COLOR_NAMES) or default_colors
                 ),
-                lights=default_lights,
+                lights=color_lights,
                 mode=MODE_STATIC,
                 interval=DEFAULT_INTERVAL,
                 brightness=None,
                 transition=DEFAULT_TRANSITION,
+                on_off=_on_off_list(color_lights, default_on_off),
             )
         # Every light any holiday (or the default colors) can use, in order.
         self.all_lights: list[str] = list(
@@ -379,6 +439,19 @@ class HolidayLightingController:
                 ]
             )
         )
+        # Every on/off device any holiday (or the default nights) can use
+        # that isn't also one of the color lights above.
+        self.all_on_off: list[str] = [
+            e
+            for e in dict.fromkeys(
+                [
+                    *holiday_on_off,
+                    *(e for h in self.holidays.values() for e in h.on_off),
+                    *(self.default_holiday.on_off if self.default_holiday else []),
+                ]
+            )
+            if e not in self.all_lights
+        ]
         # What each light is showing right now.
         self.light_colors: dict[str, dict[str, Any]] = {}
         self._light_listeners: list[Callable[[], None]] = []
@@ -716,7 +789,7 @@ class HolidayLightingController:
         give a light changed by hand back to the show."""
         async with self._lock:
             self._night_now(dt_util.now())
-            if entity_id not in self.all_lights:
+            if entity_id not in self.all_lights and entity_id not in self.all_on_off:
                 raise ServiceValidationError(
                     translation_domain=DOMAIN, translation_key="unknown_light"
                 )
@@ -733,6 +806,9 @@ class HolidayLightingController:
                 if entity_id in self.running.lights:
                     self._take_snapshot([entity_id])
                     await self._async_apply(self.running)
+                elif entity_id in self.running.on_off:
+                    self._take_snapshot([entity_id])
+                    await self._async_turn_on_plain([entity_id])
             self._notify_lights()
             await self._async_save()
         self._notify()
@@ -1326,6 +1402,39 @@ class HolidayLightingController:
             if e not in self.night.overridden and e not in self.night.left_out
         ]
 
+    def _controlled_on_off(self, holiday: Holiday) -> list[str]:
+        """The holiday's on/off devices, minus any changed by hand or left out."""
+        return [
+            e
+            for e in holiday.on_off
+            if e not in self.night.overridden and e not in self.night.left_out
+        ]
+
+    def on_off_state(self, entity_id: str) -> str:
+        """An on/off device for the dashboard: on, off, manual or left_out."""
+        if entity_id in self.night.left_out:
+            return "left_out"
+        if entity_id in self.night.overridden:
+            return "manual"
+        state = self.hass.states.get(entity_id)
+        if (
+            self.running is not None
+            and entity_id in self.running.on_off
+            and state is not None
+            and state.state == STATE_ON
+        ):
+            return "on"
+        return "off"
+
+    async def _async_turn_on_plain(self, entity_ids: list[str]) -> None:
+        """Turn on/off devices on, as they are (no color or brightness)."""
+        if not entity_ids:
+            return
+        await self._async_light_calls(
+            _service_calls(self.hass, SERVICE_TURN_ON, entity_ids, self._context()),
+            "turn on holiday devices",
+        )
+
     def holiday_by_id(self, holiday_id: str | None) -> Holiday | None:
         if holiday_id == DEFAULT_HOLIDAY_ID:
             return self.default_holiday
@@ -1352,13 +1461,19 @@ class HolidayLightingController:
         if self.running is not None and self.running.id != holiday.id:
             self.offset = 0
         # Lights the previous holiday used but this one doesn't go back.
-        released = [e for e in self._snapshot if e not in holiday.lights]
+        released = [
+            e
+            for e in self._snapshot
+            if e not in holiday.lights and e not in holiday.on_off
+        ]
         await self._async_restore(released)
-        self._take_snapshot(self._controlled(holiday))
+        on_off = self._controlled_on_off(holiday)
+        self._take_snapshot([*self._controlled(holiday), *on_off])
         self.running = holiday
         await self._async_apply(holiday)
+        await self._async_turn_on_plain(on_off)
         # One Activity entry per light when a holiday starts (not every color step).
-        for entity_id in self._controlled(holiday):
+        for entity_id in [*self._controlled(holiday), *on_off]:
             self.hass.bus.async_fire(
                 EVENT_LOGBOOK_ENTRY,
                 {
@@ -1417,8 +1532,9 @@ class HolidayLightingController:
                 "A late command turned %s back on; turning it off",
                 event.data["entity_id"],
             )
+            domain = event.data["entity_id"].split(".", 1)[0]
             await self.hass.services.async_call(
-                LIGHT_DOMAIN,
+                domain if domain in ON_OFF_DOMAINS else LIGHT_DOMAIN,
                 SERVICE_TURN_OFF,
                 {ATTR_ENTITY_ID: event.data["entity_id"]},
                 blocking=False,
@@ -1575,9 +1691,12 @@ class HolidayLightingController:
         lights = list(self._snapshot)
         if self.running:
             pool = (
-                self.running.lights
+                [*self.running.lights, *self.running.on_off]
                 if include_manual
-                else self._controlled(self.running)
+                else [
+                    *self._controlled(self.running),
+                    *self._controlled_on_off(self.running),
+                ]
             )
             lights.extend(e for e in pool if e not in lights)
         if not include_manual:
@@ -1585,19 +1704,13 @@ class HolidayLightingController:
         if lights:
             off_context = self._context()
             self._guard_off(lights, off_context)
-            data: dict[str, Any] = {ATTR_ENTITY_ID: lights}
+            light_data: dict[str, Any] = {}
             if self.running and self.running.transition:
-                data[ATTR_TRANSITION] = self.running.transition
+                light_data[ATTR_TRANSITION] = self.running.transition
             await self._async_light_calls(
-                [
-                    self.hass.services.async_call(
-                        LIGHT_DOMAIN,
-                        SERVICE_TURN_OFF,
-                        data,
-                        blocking=True,
-                        context=off_context,
-                    )
-                ],
+                _service_calls(
+                    self.hass, SERVICE_TURN_OFF, lights, off_context, light_data
+                ),
                 "turn off holiday lights",
             )
         # The night the lights were on is done, which may be an earlier
@@ -1761,11 +1874,15 @@ class HolidayLightingController:
             saved = self._snapshot.pop(entity_id, None)
             if saved is None:
                 continue
-            if not saved.get("on"):
+            domain = entity_id.split(".", 1)[0]
+            if domain not in ON_OFF_DOMAINS:
+                domain = LIGHT_DOMAIN
+            if not saved.get("on") or domain != LIGHT_DOMAIN:
+                # Off, or a switch that was on: just put it back on or off.
                 calls.append(
                     self.hass.services.async_call(
-                        LIGHT_DOMAIN,
-                        SERVICE_TURN_OFF,
+                        domain,
+                        SERVICE_TURN_ON if saved.get("on") else SERVICE_TURN_OFF,
                         {ATTR_ENTITY_ID: entity_id},
                         blocking=True,
                         context=context,
@@ -1785,7 +1902,7 @@ class HolidayLightingController:
 
     def _watch_lights(self, holiday: Holiday) -> None:
         self._stop_watching_lights()
-        if not self.respect_manual or not holiday.lights:
+        if not self.respect_manual or not (holiday.lights or holiday.on_off):
             return
         self._light_watch_unsub = self.hass.bus.async_listen(
             EVENT_CALL_SERVICE,
@@ -1815,7 +1932,7 @@ class HolidayLightingController:
         )
         changed = [
             entity_id
-            for entity_id in holiday.lights
+            for entity_id in [*holiday.lights, *holiday.on_off]
             if entity_id in targets and entity_id not in self.night.overridden
         ]
         if not changed:
@@ -1843,7 +1960,7 @@ class HolidayLightingController:
         if holiday is None:
             return
         unavailable: list[str] = []
-        for entity_id in holiday.lights:
+        for entity_id in [*holiday.lights, *holiday.on_off]:
             state = self.hass.states.get(entity_id)
             if state is None or state.state == STATE_UNAVAILABLE:
                 strikes = self._unavailable_strikes.get(entity_id, 0) + 1

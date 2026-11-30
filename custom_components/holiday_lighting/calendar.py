@@ -61,6 +61,8 @@ def _description(
         elif holiday.all_night or controller.duration_for(holiday) is None:
             lines.append("On until it gets light")
     lines.append(f"Lights: {len(holiday.lights)}")
+    if holiday.on_off:
+        lines.append(f"Also turned on: {len(holiday.on_off)}")
     return "\n".join(lines)
 
 

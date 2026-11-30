@@ -22,6 +22,7 @@ const MODE_NAMES = {
   fade: "Whole-house fade",
   twinkle: "Twinkle",
 };
+const PLUG_TEXT = { on: "On", off: "Off", manual: "Changed by hand", left_out: "Left out tonight" };
 const STATUS_TEXT = {
   disabled: "Not enabled",
   waiting_for_dark: "Waiting for dark",
@@ -114,6 +115,22 @@ const STYLE = `
     overflow: hidden; max-width: 100%; opacity: .9;
   }
   .sub { font-size: 12px; opacity: .65; text-align: center; }
+  .plugs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 18px; }
+  .plugs .plugs-title { font-size: 12px; opacity: .65; width: 100%; text-align: center; }
+  .plug {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: inherit;
+    font: inherit; font-size: 13px; cursor: pointer; max-width: 100%;
+  }
+  .plug:hover { background: rgba(255,255,255,.1); }
+  .plug:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); }
+  .plug .dot { width: 10px; height: 10px; border-radius: 50%; background: #3b4050; flex: none; }
+  .plug.on .dot { background: #ffd98a; box-shadow: 0 0 8px 2px #ffd98a; }
+  .plug.out { border-style: dashed; }
+  .plug.manual .dot { background: repeating-linear-gradient(45deg, #2a2e3b 0 3px, #6b7080 3px 6px); }
+  .plug.gone { opacity: .5; }
+  .plug .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plug .psub { opacity: .65; white-space: nowrap; }
 
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   button {
@@ -369,6 +386,7 @@ class HolidayLightingPanel extends HTMLElement {
     if (!this._watchIds) {
       const extra = new Set([
         ...(this._state?.lights || []).map((l) => l.entity_id),
+        ...(this._state?.on_off || []).map((l) => l.entity_id),
         ...(this._state?.music?.players || []).map((p) => p.entity_id),
       ]);
       this._watchIds = Object.keys(states).filter(
@@ -411,9 +429,8 @@ class HolidayLightingPanel extends HTMLElement {
   }
 
   _setState(state) {
-    const lightsChanged =
-      JSON.stringify((state.lights || []).map((l) => l.entity_id)) !==
-      JSON.stringify((this._state?.lights || []).map((l) => l.entity_id));
+    const ids = (st) => [...(st?.lights || []), ...(st?.on_off || [])].map((l) => l.entity_id);
+    const lightsChanged = JSON.stringify(ids(state)) !== JSON.stringify(ids(this._state));
     this._state = state;
     if (lightsChanged) this._watchIds = undefined;
     this._render();
@@ -570,7 +587,8 @@ class HolidayLightingPanel extends HTMLElement {
       this._bulbs.clear();
       this._sections.stage = undefined;
       stage.innerHTML = `<div class="stage-top"></div><div class="banners"></div>
-        ${lights.length ? '<div class="bulbs real"></div>' : '<div class="msg">No lights are set up for Holiday Lighting.</div>'}`;
+        ${lights.length || (s.on_off || []).length ? '<div class="bulbs real"></div>' : '<div class="msg">No lights are set up for Holiday Lighting.</div>'}
+        <div class="plugs"></div>`;
       const wrap = stage.querySelector(".bulbs");
       for (const light of lights) {
         const el = document.createElement("button");
@@ -634,6 +652,27 @@ class HolidayLightingPanel extends HTMLElement {
       el.querySelector(".sub").textContent = sub;
       el.setAttribute("aria-label", `${light.name}: ${sub}`);
     });
+    this._renderPlugs(stage, s);
+  }
+
+  // Plain on/off devices (a tree outlet): on or off with the show, never colored.
+  _renderPlugs(stage, s) {
+    const plugsEl = stage.querySelector(".plugs");
+    if (!plugsEl) return;
+    const devices = s.on_off || [];
+    const html = devices.length
+      ? `<div class="plugs-title">Also turned on</div>${devices
+          .map((d) => {
+            let sub = PLUG_TEXT[d.state] || d.state;
+            if (!d.available) sub = "Not responding";
+            const cls = ["plug", d.state === "on" ? "on" : "", d.state === "left_out" ? "out" : "",
+              d.state === "manual" ? "manual" : "", d.available ? "" : "gone"].filter(Boolean).join(" ");
+            return `<button type="button" class="${cls}" data-act="bulb" data-id="${esc(d.entity_id)}"
+              aria-label="${esc(d.name)}: ${esc(sub)}"><span class="dot"></span><span class="pname">${esc(d.name)}</span><span class="psub">${esc(sub)}</span></button>`;
+          })
+          .join("")}`
+      : "";
+    if (plugsEl.innerHTML !== html) plugsEl.innerHTML = html;
   }
 
   _startPreview(id) {
@@ -867,7 +906,7 @@ class HolidayLightingPanel extends HTMLElement {
         ${swatches(h.colors, "lg")}
         <div class="main">
           <div class="title">${esc(h.name)}${s.shown && s.shown.id === h.id ? '<span class="tag">Tonight</span>' : ""}${h.music ? '<span class="tag">♪ Music</span>' : ""}</div>
-          <div class="muted">${esc(this._whenText(h))} · ${esc(MODE_NAMES[h.mode] || h.mode)} · ${esc(plural(h.lights, "light"))}</div>
+          <div class="muted">${esc(this._whenText(h))} · ${esc(MODE_NAMES[h.mode] || h.mode)} · ${esc(plural(h.lights, "light"))}${h.on_off ? ` + ${esc(plural(h.on_off, "on/off device"))}` : ""}</div>
         </div>
         <div class="btns">
           <button type="button" class="small" data-act="preview" data-id="${esc(h.id)}">Preview</button>
@@ -1050,6 +1089,8 @@ class HolidayLightingPanel extends HTMLElement {
 
   _openBulb(id) {
     const s = this._state;
+    const plug = (s?.on_off || []).find((l) => l.entity_id === id);
+    if (plug) return this._openPlug(plug);
     const light = (s?.lights || []).find((l) => l.entity_id === id);
     if (!light) return;
     const describe = {
@@ -1068,6 +1109,25 @@ class HolidayLightingPanel extends HTMLElement {
     this._dialog(light.name, `<div class="row" style="align-items:center;gap:14px">${swatch}<p style="margin:0">${describe}</p></div>
       ${light.available ? "" : '<p class="field-error" style="margin-top:10px">This light isn\'t responding.</p>'}
       <p class="muted" style="margin-top:10px">A light left out goes back to how it was before the show.</p>`, buttons.join(""));
+  }
+
+  _openPlug(plug) {
+    const s = this._state;
+    const id = plug.entity_id;
+    const describe = {
+      on: `On${s.shown ? ` for ${esc(s.shown.name)}` : ""}. It goes off with the colors.`,
+      off: plug.in_show ? "Off right now. It comes on with tonight's show." : "Not part of tonight's holiday.",
+      manual: "Someone switched this by hand, so the show leaves it alone tonight.",
+      left_out: "Left out of the show tonight. It's back in tomorrow.",
+    }[plug.state] || "";
+    const buttons = [];
+    if (plug.state === "manual") buttons.push(`<button type="button" class="primary" data-act="light" data-action="give_back" data-id="${esc(id)}">Give back to the show</button>`);
+    if (plug.state === "left_out") buttons.push(`<button type="button" class="primary" data-act="light" data-action="include" data-id="${esc(id)}">Put back in the show</button>`);
+    else buttons.push(`<button type="button" data-act="light" data-action="leave_out" data-id="${esc(id)}">Leave out tonight</button>`);
+    buttons.push('<button type="button" data-act="dialog-close">Close</button>');
+    this._dialog(plug.name, `<p style="margin:0">${describe}</p>
+      ${plug.available ? "" : '<p class="field-error" style="margin-top:10px">This device isn\'t responding.</p>'}
+      <p class="muted" style="margin-top:10px">Turned on as it is, without colors. Left out, it goes back to how it was before the show.</p>`, buttons.join(""));
   }
 
   _confirmRemove(id, name) {

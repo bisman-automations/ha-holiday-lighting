@@ -67,7 +67,9 @@
           "sun_source": "Sun elevation source",
           "default_colors": "Default colors",
           "music_players": "Theme music speakers",
-          "music_volume": "Theme music volume"
+          "music_volume": "Theme music volume",
+          "default_on_off": "Also turn on, on default nights",
+          "holiday_on_off": "Also turn on, every holiday night"
         },
         "data_description": {
           "default_lights": "Used for new holidays and for holidays with no lights selected. Drag to reorder.",
@@ -83,7 +85,9 @@
           "sun_source": "Optional. Use the Sun integration (sun.sun) or any sensor reporting the sun's elevation in degrees. Empty calculates it from your home location. Falls back to the calculation if the entity is unavailable.",
           "default_colors": "Shown on the default lights on nights with no holiday, on the same schedule. Leave empty to keep the lights off when there's no holiday.",
           "music_players": "Music Assistant speakers that play each holiday's theme music while its lights are on. It stops when the lights turn off. Leave empty for no music.",
-          "music_volume": "Set the speakers to this volume when the music starts. Leave empty to keep their volume."
+          "music_volume": "Set the speakers to this volume when the music starts. Leave empty to keep their volume.",
+          "default_on_off": "Switches and lights turned on as they are (no colors) on nights with no holiday, like a porch outlet. They come on and go off with the default colors. Works without default colors too.",
+          "holiday_on_off": "Switches and lights turned on as they are (no colors) whenever a holiday is showing, on top of each holiday's own. A light in a holiday's colors gets its color instead."
         }
       }
     },
@@ -128,7 +132,8 @@
             "keyword": "Event keyword",
             "easter_offset": "Days from Easter",
             "advent_offset": "Days from the First Sunday of Advent",
-            "through_christmas_eve": "Through Christmas Eve"
+            "through_christmas_eve": "Through Christmas Eve",
+            "on_off": "Also turn on"
           },
           "data_description": {
             "start": "First day each year, e.g. 12-01.",
@@ -144,7 +149,8 @@
             "mode": "Chase moves colors down the lights; Cycle and Fade change every light together; Twinkle picks random colors.",
             "easter_offset": "0 is Easter Sunday. Negative is before Easter, e.g. -46 for Ash Wednesday; positive is after, e.g. 49 for Pentecost.",
             "advent_offset": "0 is the First Sunday of Advent. Negative is before it, e.g. -7 for Christ the King; 14 is Gaudete Sunday.",
-            "through_christmas_eve": "Keep going until December 24 instead of using days after."
+            "through_christmas_eve": "Keep going until December 24 instead of using days after.",
+            "on_off": "Switches and lights turned on as they are, not part of the colors, like a Christmas tree outlet. They come on and go off with this holiday's lights, along with the ones set for every holiday night."
           },
           "sections": {
             "schedule_override": {
@@ -198,7 +204,8 @@
             "keyword": "Event keyword",
             "easter_offset": "Days from Easter",
             "advent_offset": "Days from the First Sunday of Advent",
-            "through_christmas_eve": "Through Christmas Eve"
+            "through_christmas_eve": "Through Christmas Eve",
+            "on_off": "Also turn on"
           },
           "data_description": {
             "start": "First day each year, e.g. 12-01.",
@@ -214,7 +221,8 @@
             "mode": "Chase moves colors down the lights; Cycle and Fade change every light together; Twinkle picks random colors.",
             "easter_offset": "0 is Easter Sunday. Negative is before Easter, e.g. -46 for Ash Wednesday; positive is after, e.g. 49 for Pentecost.",
             "advent_offset": "0 is the First Sunday of Advent. Negative is before it, e.g. -7 for Christ the King; 14 is Gaudete Sunday.",
-            "through_christmas_eve": "Keep going until December 24 instead of using days after."
+            "through_christmas_eve": "Keep going until December 24 instead of using days after.",
+            "on_off": "Switches and lights turned on as they are, not part of the colors, like a Christmas tree outlet. They come on and go off with this holiday's lights, along with the ones set for every holiday night."
           },
           "sections": {
             "schedule_override": {

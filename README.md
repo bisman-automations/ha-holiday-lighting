@@ -17,6 +17,7 @@ Home Assistant integration to create holiday color themes and rotate them across
 - **Effects.** Chase colors down your lights, cycle or fade the whole house through them together, twinkle randomly, or hold them static.
 - **Runs itself every night.** Lights come on when it gets dark (sun elevation, an illuminance sensor, or either), stay on for a set time, and turn off at a hard off time, whichever comes first. Holidays can set their own schedule, and Friday and Saturday can have a later off time.
 - **Plays nice.** If someone changes a light from the app, an automation, a remote, or a voice assistant, it's left alone for the rest of the night. Turning holiday lighting off restores each light's previous state.
+- **Plugs and plain lights too.** A Christmas tree outlet or a porch lamp can come on and go off with a holiday's lights without getting a color.
 - **Default colors for every other night.** Pick colors (like white) to show on nights with no holiday, on the same schedule.
 - **A schedule calendar.** See what will light up on any night in Home Assistant's Calendar.
 - **See every light.** A sensor for each light shows the color it's displaying right now.
@@ -108,6 +109,7 @@ Every holiday also has:
 | --- | --- |
 | Colors | Add as many as you like with the color picker, each with an optional name. Drag to reorder. |
 | Lights | Drag to reorder; chase moves colors down the list in this order. Empty uses the default lights. |
+| Also turn on | Switches and lights turned on as they are, with no colors, like a Christmas tree outlet. They come on and go off with this holiday's lights. See [Plugs and plain lights](#plugs-and-plain-lights). |
 | Mode | **Chase**: colors move one light each step. **Whole-house cycle**: every light shows the same color, stepping through the list. **Whole-house fade**: like cycle, fading slowly into each color over the interval. **Twinkle**: lights pick random colors each step. **Static**: colors stay put. |
 | Rotation interval | Seconds between steps. |
 | Brightness | Optional; empty keeps each light's brightness. |
@@ -123,7 +125,7 @@ Every holiday also has:
 | `switch.holiday_lighting_enabled` | Arms the nightly schedule. Turning it off restores your lights. |
 | `select.holiday_lighting_theme` | **Auto** follows the calendar, or pick a holiday to force it. |
 | `sensor.holiday_lighting_status` | `disabled`, `waiting_for_dark`, `on`, `done_for_tonight`, `no_holiday`. Attributes include lights changed by hand tonight. |
-| `sensor.holiday_lighting_active_holiday` | The holiday showing now, or the one picked for tonight (`Default colors` on nights with no holiday, or `No holiday` if default colors aren't set). Attributes: colors, lights, `showing` (whether the lights are on for it), and the next holiday. |
+| `sensor.holiday_lighting_active_holiday` | The holiday showing now, or the one picked for tonight (`Default colors` on nights with no holiday, or `No holiday` if default colors aren't set). Attributes: colors, lights, `on_off` (the plugs and plain lights turned on with them), `showing` (whether the lights are on for it), and the next holiday. |
 | `sensor.holiday_lighting_lights_on_at` | When the lights come on tonight. Once they're on, the time they came on. Before that, the time the sun drops below the dark threshold (sun elevation), calculated ahead. After they turn off, the next night's time. Unknown with a lux sensor alone (its brightness can't be predicted), when there's no holiday for the night, or when holiday lighting is disabled. |
 | `sensor.holiday_lighting_lights_off_at` | When the lights turn off next. Before dark, tonight's off time; once the lights are on, recalculated with the on duration; after they turn off, the next night's off time. Unknown only when holiday lighting is disabled, the schedule is off, or the holiday stays on all night. |
 | `sensor.holiday_lighting_<light>_color` | One per light: the color it's showing now (e.g. `Orange`), `Off`, or `Manual` if changed by hand. Attributes: hex, RGB, how it's shown, and the holiday. |
@@ -150,6 +152,22 @@ When a holiday turns lights on, each light gets an entry in Home Assistant's Act
 `calendar.holiday_lighting_schedule` shows what will light up each night, using the same rules that pick the lights, so overlaps are already resolved. For example, Advent runs through Christmas Eve, broken up by Immaculate Conception and Gaudete Sunday. Each event is titled `Holiday Lights: <holiday>`, or `Holiday Lights for Tonight: <holiday>` for the event covering tonight. Its details list the colors, effect, off time, and number of lights. Nights with no holiday show **Default colors** if you've set them, or nothing if not.
 
 Find it in the **Calendar** panel in the sidebar, or add a Calendar card to a dashboard. Calendar holidays only appear for tonight, since they depend on events that are checked each evening. A theme picked with the Theme select isn't shown; the calendar shows the automatic schedule.
+
+## Plugs and plain lights
+
+Some things should just be on while the holiday lights are: a Christmas tree on a smart plug, an inflatable, a porch lamp. Pick them under **Also turn on**. They're never given a color: switches are switched on, and lights are turned on as they are, keeping their own color and brightness.
+
+There are three places to pick them:
+
+| Where | When they come on |
+| --- | --- |
+| A holiday's **Also turn on** | Only with that holiday, like the tree for Advent and Christmas. |
+| Settings: **Also turn on, every holiday night** | With every holiday, along with each holiday's own. |
+| Settings: **Also turn on, on default nights** | On nights with no holiday, with the default colors. This works without default colors too: then only these come on. |
+
+They follow the same schedule as the colors: on when it gets dark, off at the off time. **Turn on now**, **Turn off for tonight** and **Try on the lights** include them. If someone switches one by hand, it's left alone for the rest of the night, and turning **Enabled** off puts each one back the way it was. A light that's also in a holiday's colors gets its color that night, not just turned on.
+
+The sidebar page lists them under the bulbs, under **Also turned on**. Tap one to leave it out tonight or give it back to the show. The Active holiday sensor lists them in its `on_off` attribute, and the schedule calendar counts them.
 
 ## Default colors
 

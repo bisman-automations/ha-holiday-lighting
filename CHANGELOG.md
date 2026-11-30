@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.0] - 2026-11-29
+
+### Added
+
+- **Plugs and plain lights.** A Christmas tree on a smart plug, an inflatable or a porch lamp can now come on and go off with the holiday lights without being part of the colors. Pick them under **Also turn on** in a holiday, for every holiday night in the settings, or for nights with no holiday (this works with or without default colors). Switches are switched on, and lights are turned on as they are. They follow the same schedule, are left alone for the night if someone switches them by hand, and go back to how they were when you turn holiday lighting off. The sidebar page shows them under the bulbs, where you can leave one out for tonight.
+
 ## [1.13.4] - 2026-11-21
 
 ### Fixed
@@ -331,6 +337,7 @@ First release.
 - One schedule applies to all holidays.
 - Requires Home Assistant 2026.2 or newer.
 
+[1.14.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.13.4...v1.14.0
 [1.13.4]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.13.3...v1.13.4
 [1.13.3]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.13.2...v1.13.3
 [1.13.2]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.13.1...v1.13.2

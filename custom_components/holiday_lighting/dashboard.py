@@ -58,6 +58,7 @@ def _holiday(
         "interval": holiday.interval,
         "brightness": holiday.brightness,
         "lights": len(holiday.lights),
+        "on_off": len(holiday.on_off),
         "default": holiday.id == DEFAULT_HOLIDAY_ID,
         "music": bool(controller.music_players and holiday.music_enabled)
         and holiday.id != DEFAULT_HOLIDAY_ID,
@@ -82,6 +83,26 @@ def _lights(controller: HolidayLightingController) -> list[dict[str, Any]]:
                 "state": how,
                 "color": color.get("hex") if color else None,
                 "color_name": color.get("name") if color else None,
+                "in_show": entity_id in in_show,
+                "available": state is not None and state.state != STATE_UNAVAILABLE,
+            }
+        )
+    return rows
+
+
+def _on_off(controller: HolidayLightingController) -> list[dict[str, Any]]:
+    """Plain on/off devices (switches, lights turned on as they are)."""
+    hass = controller.hass
+    shown = controller.running or controller.shown_holiday()
+    in_show = set(shown.on_off) if shown else set()
+    rows = []
+    for entity_id in controller.all_on_off:
+        state = hass.states.get(entity_id)
+        rows.append(
+            {
+                "entity_id": entity_id,
+                "name": (state.name if state else entity_id.split(".", 1)[-1]),
+                "state": controller.on_off_state(entity_id),
                 "in_show": entity_id in in_show,
                 "available": state is not None and state.state != STATE_UNAVAILABLE,
             }
@@ -194,6 +215,7 @@ def dashboard_state(
         "modes": list(MODES),
         "timeline": _timeline(controller),
         "lights": _lights(controller),
+        "on_off": _on_off(controller),
         "music": _music(controller),
         "holidays": sorted(
             (

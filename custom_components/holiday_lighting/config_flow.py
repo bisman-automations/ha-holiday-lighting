@@ -51,9 +51,11 @@ from .const import (
     CONF_DEFAULT_COLOR_NAMES,
     CONF_DEFAULT_COLORS,
     CONF_DEFAULT_LIGHTS,
+    CONF_DEFAULT_ON_OFF,
     CONF_EASTER_OFFSET,
     CONF_END,
     CONF_END_DATE,
+    CONF_HOLIDAY_ON_OFF,
     CONF_INTERVAL,
     CONF_KEYWORD,
     CONF_KIND,
@@ -69,6 +71,7 @@ from .const import (
     CONF_NAME,
     CONF_OFF_TIME,
     CONF_ON_DURATION,
+    CONF_ON_OFF,
     CONF_PRESETS,
     CONF_RESPECT_MANUAL,
     CONF_START,
@@ -101,6 +104,7 @@ from .const import (
     KINDS,
     MODE_ROTATE,
     MODES,
+    ON_OFF_DOMAINS,
     SUBENTRY_HOLIDAY,
 )
 from .presets import PRESETS
@@ -114,6 +118,10 @@ WEEK_LAST = "last"
 
 LIGHTS_SELECTOR = EntitySelector(
     EntitySelectorConfig(domain=LIGHT_DOMAIN, multiple=True, reorder=True)
+)
+# Plain on/off devices: smart plugs, outlets, or any light turned on as is.
+ON_OFF_SELECTOR = EntitySelector(
+    EntitySelectorConfig(domain=list(ON_OFF_DOMAINS), multiple=True)
 )
 # Theme music plays through Music Assistant, so only its players are offered.
 MUSIC_PLAYERS_SELECTOR = EntitySelector(
@@ -397,6 +405,9 @@ def _holiday_schema(kind: str, values: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_LIGHTS, description=_suggested(values, CONF_LIGHTS)
             ): LIGHTS_SELECTOR,
+            vol.Optional(
+                CONF_ON_OFF, description=_suggested(values, CONF_ON_OFF)
+            ): ON_OFF_SELECTOR,
             vol.Required(
                 CONF_MODE, default=values.get(CONF_MODE, MODE_ROTATE)
             ): _select(MODES, CONF_MODE),
@@ -691,6 +702,14 @@ class HolidayLightingOptionsFlow(OptionsFlow):
                         if default_items
                         else {},
                     ): COLORS_SELECTOR,
+                    vol.Optional(
+                        CONF_DEFAULT_ON_OFF,
+                        description=_suggested(values, CONF_DEFAULT_ON_OFF),
+                    ): ON_OFF_SELECTOR,
+                    vol.Optional(
+                        CONF_HOLIDAY_ON_OFF,
+                        description=_suggested(values, CONF_HOLIDAY_ON_OFF),
+                    ): ON_OFF_SELECTOR,
                 }
             )
             .extend(_schedule_schema(values).schema)
