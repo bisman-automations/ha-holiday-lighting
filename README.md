@@ -69,7 +69,7 @@ Or go to **Settings → Devices & services → Add integration → Holiday Light
 | Setting | What it does |
 | --- | --- |
 | Use nightly schedule | Off: lights run whenever the **Enabled** switch is on. |
-| Dark detection | Sun elevation, illuminance sensor, or either. |
+| Dark detection | Sun elevation, illuminance sensor, or either. With **either**, one of them is enough: the lights start when the sun is low *or* the sensor reads dark. |
 | Sun elevation threshold | Dark when the sun is below this angle (default −2°, just after sunset; civil dusk is −6°). |
 | Sun elevation source | Optional. Read the elevation from the Sun integration (`sun.sun`) or any sensor reporting degrees. Empty calculates it from your home location. If the entity is unavailable, the calculation is used instead. |
 | Illuminance sensor / threshold | Dark when the sensor reads below the threshold. |
@@ -107,7 +107,7 @@ Every holiday also has:
 
 | Field | Notes |
 | --- | --- |
-| Colors | Add as many as you like with the color picker, each with an optional name. Drag to reorder. |
+| Colors | Add as many as you like with the color picker, each with an optional name. To match a color exactly, type its code in **Color code** instead: a hex code such as `#FFB46B` or red, green and blue numbers such as `255, 180, 107`. A code is used instead of the picker. Drag to reorder. |
 | Lights | Drag to reorder; chase moves colors down the list in this order. Empty uses the default lights. |
 | Also turn on | Switches and lights turned on as they are, with no colors, like a Christmas tree outlet. They come on and go off with this holiday's lights. See [Plugs and plain lights](#plugs-and-plain-lights). |
 | Mode | **Chase**: colors move one light each step. **Whole-house cycle**: every light shows the same color, stepping through the list. **Whole-house fade**: like cycle, fading slowly into each color over the interval. **Twinkle**: lights pick random colors each step. **Static**: colors stay put. |
@@ -250,6 +250,10 @@ Changes made on the page for tonight (off time, look, left-out lights, stopped m
 The integration ships its own icon in `custom_components/holiday_lighting/brand/`, with light and dark versions. Home Assistant shows it automatically.
 
 ## Troubleshooting
+
+### The lights came on while it was still light
+
+When the Enabled switch turns on, Holiday Lighting checks straight away whether it is dark enough, the same check it makes every minute. With **Dark detection** set to **either**, a low reading from the illuminance sensor alone is enough, even in daylight (a sensor indoors or in shade often reads low). Choose **Sun elevation** if the sun alone should decide, and check the sensor's reading against **Illuminance threshold**. With **Use nightly schedule** off, the lights run whenever the Enabled switch is on.
 
 ### Diagnostics and debug logs
 

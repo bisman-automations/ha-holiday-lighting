@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.15.0] - 2026-12-04
+
+### Added
+
+- **Type a color code.** Each color in a holiday, and each default color in the settings, now has a **Color code** box next to the picker. Type a hex code such as `#FFB46B` or red, green and blue numbers such as `255, 180, 107` to get exactly that color, for example a warm white that matches your strips. A code is used instead of the picker; a code that can't be read is pointed out before anything is saved.
+
+### Changed
+
+- **Dark detection explained.** The README now says that with dark detection set to **either**, a dark reading from the illuminance sensor alone starts the lights, and has a troubleshooting note for lights that come on while it's still light.
+
 ## [1.14.0] - 2026-11-29
 
 ### Added
@@ -337,6 +347,7 @@ First release.
 - One schedule applies to all holidays.
 - Requires Home Assistant 2026.2 or newer.
 
+[1.15.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.13.4...v1.14.0
 [1.13.4]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.13.3...v1.13.4
 [1.13.3]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.13.2...v1.13.3

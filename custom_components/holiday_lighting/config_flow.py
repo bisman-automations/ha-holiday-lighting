@@ -108,7 +108,13 @@ from .const import (
     SUBENTRY_HOLIDAY,
 )
 from .presets import PRESETS
-from .schedule import format_month_day, parse_colors, parse_month_day, rgb_to_hex
+from .schedule import (
+    format_month_day,
+    parse_color_code,
+    parse_colors,
+    parse_month_day,
+    rgb_to_hex,
+)
 
 CONF_PRESET = "preset"
 PRESET_CUSTOM = "custom"
@@ -164,8 +170,11 @@ def _music_section_default(values: dict[str, Any]) -> dict[str, Any]:
 # Each color is an item with a picker and an optional name; the list can be
 # dragged into the order the colors rotate in. Field selectors must be plain
 # dicts: the object selector's validator does not accept Selector instances.
+# A typed code (#FFB46B, or 255, 180, 107) is used instead of the picker when
+# one is given, so a color can be matched exactly.
 FIELD_COLOR = "color"
 FIELD_COLOR_NAME = "name"
+FIELD_COLOR_CODE = "code"
 COLORS_SELECTOR = ObjectSelector(
     ObjectSelectorConfig(
         multiple=True,
@@ -173,10 +182,29 @@ COLORS_SELECTOR = ObjectSelector(
         translation_key="color_list",
         fields={
             FIELD_COLOR_NAME: {"selector": {"text": {}}, "required": False},
-            FIELD_COLOR: {"selector": {"color_rgb": {}}, "required": True},
+            FIELD_COLOR: {"selector": {"color_rgb": {}}, "required": False},
+            FIELD_COLOR_CODE: {"selector": {"text": {}}, "required": False},
         },
     )
 )
+
+
+def color_item_hexes(items: list[dict[str, Any]]) -> list[str]:
+    """Color list items -> "#RRGGBB" each: the typed code, else the picker.
+
+    Raises ValueError when a code can't be read or an item has neither.
+    """
+    hexes = []
+    for item in items:
+        code = str(item.get(FIELD_COLOR_CODE) or "").strip()
+        if code:
+            hexes.append(parse_color_code(code))
+        elif item.get(FIELD_COLOR) is not None:
+            hexes.append(rgb_to_hex(item[FIELD_COLOR]))
+        else:
+            raise ValueError("A color needs a code or a picked color")
+    return hexes
+
 
 DAYS_SELECTOR = NumberSelector(
     NumberSelectorConfig(
@@ -536,12 +564,16 @@ def _normalise_holiday(
     elif not colors:
         errors[CONF_COLORS] = "colors_required"
     else:
-        hexes = [rgb_to_hex(item[FIELD_COLOR]) for item in colors]
-        data[CONF_COLORS] = hexes
-        data[CONF_COLOR_NAMES] = [
-            (item.get(FIELD_COLOR_NAME) or "").strip() or hexes[index]
-            for index, item in enumerate(colors)
-        ]
+        try:
+            hexes = color_item_hexes(colors)
+        except ValueError:
+            errors[CONF_COLORS] = "invalid_color_code"
+        else:
+            data[CONF_COLORS] = hexes
+            data[CONF_COLOR_NAMES] = [
+                (item.get(FIELD_COLOR_NAME) or "").strip() or hexes[index]
+                for index, item in enumerate(colors)
+            ]
     data[CONF_INTERVAL] = int(data[CONF_INTERVAL])
     if CONF_BRIGHTNESS in data:
         data[CONF_BRIGHTNESS] = int(data[CONF_BRIGHTNESS])
@@ -664,10 +696,13 @@ class HolidayLightingOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             errors = _validate_schedule(user_input)
+            data = dict(user_input)
+            items = data.pop(CONF_DEFAULT_COLORS, None) or []
+            try:
+                hexes = color_item_hexes(items)
+            except ValueError:
+                errors[CONF_DEFAULT_COLORS] = "invalid_color_code"
             if not errors:
-                data = dict(user_input)
-                items = data.pop(CONF_DEFAULT_COLORS, None) or []
-                hexes = [rgb_to_hex(item[FIELD_COLOR]) for item in items]
                 if hexes:
                     data[CONF_DEFAULT_COLORS] = hexes
                     data[CONF_DEFAULT_COLOR_NAMES] = [

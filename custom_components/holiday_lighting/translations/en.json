@@ -92,7 +92,8 @@
       }
     },
     "error": {
-      "lux_sensor_required": "Choose an illuminance sensor for this dark detection mode."
+      "lux_sensor_required": "Choose an illuminance sensor for this dark detection mode.",
+      "invalid_color_code": "A color code must be a hex code like #FFB46B, three numbers from 0 to 255 like 255, 180, 107, or a color name. Each color needs a code or a picked color."
     }
   },
   "config_subentries": {
@@ -272,7 +273,8 @@
         "invalid_date": "Use MM-DD, e.g. 12-25.",
         "invalid_colors": "Use hex codes (#FF0000) or color names (red), separated by commas.",
         "colors_required": "Add at least one color.",
-        "end_before_start": "The end date must be on or after the start date."
+        "end_before_start": "The end date must be on or after the start date.",
+        "invalid_color_code": "A color code must be a hex code like #FFB46B, three numbers from 0 to 255 like 255, 180, 107, or a color name. Each color needs a code or a picked color."
       },
       "abort": {
         "reconfigure_successful": "Holiday updated."
@@ -345,7 +347,8 @@
     "color_list": {
       "fields": {
         "name": "Name",
-        "color": "Color"
+        "color": "Color",
+        "code": "Color code"
       }
     },
     "week": {

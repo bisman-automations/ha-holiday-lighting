@@ -253,6 +253,28 @@ def rgb_to_hex(rgb: Sequence[int]) -> str:
     return f"#{red:02X}{green:02X}{blue:02X}"
 
 
+_RGB_RE = re.compile(
+    r"^(?:rgb\s*\()?\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*\)?$",
+    re.IGNORECASE,
+)
+
+
+def parse_color_code(value: str) -> str:
+    """A typed color code -> "#RRGGBB".
+
+    Takes a hex code (#FFB46B or FFB46B), red, green and blue numbers
+    (255, 180, 107 or rgb(255, 180, 107)), or a color name. Raises
+    ValueError for anything else, including numbers above 255.
+    """
+    value = value.strip()
+    if match := _RGB_RE.match(value):
+        parts = [int(part) for part in match.groups()]
+        if any(part > 255 for part in parts):
+            raise ValueError(f"Color numbers go up to 255: {value}")
+        return rgb_to_hex(parts)
+    return "#{:02X}{:02X}{:02X}".format(*parse_color(value))
+
+
 def parse_colors(value: str | Sequence[str]) -> list[str]:
     """Parse a comma-separated color list and normalise to "#RRGGBB"."""
     items = value.split(",") if isinstance(value, str) else list(value)
