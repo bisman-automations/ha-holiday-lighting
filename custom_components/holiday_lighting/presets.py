@@ -299,6 +299,13 @@ PRESETS: Final[dict[str, dict[str, Any]]] = {
     "gaudete_sunday": _advent(
         "Gaudete Sunday", 14, _c([ROSE, "#FFB6C1", WHITE], ["Rose", "Pink", "White"])
     ),
+    "saint_nicholas": _yearly(
+        "Saint Nicholas",
+        "12-06",
+        "12-06",
+        # His bishop's red and white, and the gold he left for the poor.
+        _c(["#B22222", WHITE, GOLD], ["Bishop's Red", "White", "Gold"]),
+    ),
     "immaculate_conception": _yearly(
         "Immaculate Conception", "12-08", "12-08", _c([BLUE, WHITE], ["Blue", "White"])
     ),

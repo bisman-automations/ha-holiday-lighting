@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.0] - 2026-12-06
+
+### Added
+
+- **Saint Nicholas (December 6) is a built-in holiday.** Bishop's red, white and gold: his red and white vestments, and the gold he left for a poor family. Choose it under **Add holiday** (or when setting up). Like the other one-day feasts, it takes tonight over from Advent and Christmas.
+
 ## [1.15.0] - 2026-12-04
 
 ### Added
@@ -347,6 +353,7 @@ First release.
 - One schedule applies to all holidays.
 - Requires Home Assistant 2026.2 or newer.
 
+[1.16.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.13.4...v1.14.0
 [1.13.4]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.13.3...v1.13.4

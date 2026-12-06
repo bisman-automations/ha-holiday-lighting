@@ -270,6 +270,8 @@ def test_feast_days_win_over_seasons() -> None:
     expected = {
         "2027-06-04": "sacred_heart_feast",
         "2027-06-10": "sacred_heart_month",
+        "2026-12-06": "saint_nicholas",  # over Advent and Christmas
+        "2027-12-06": "saint_nicholas",
         "2027-12-08": "immaculate_conception",
         "2026-12-12": "guadalupe",  # Saturday
         "2027-12-12": "gaudete_sunday",  # Advent Sunday outranks it

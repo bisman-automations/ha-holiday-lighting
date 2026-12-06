@@ -95,7 +95,7 @@ On the integration page, use **Add holiday** to add more holidays, or the ⋮ me
 
 Presets: New Year's, Presidents' Day, Valentine's Day, St. Patrick's Day, Easter, Earth Day, Cinco de Mayo, Mother's Day, Memorial Day, Month of the Sacred Heart of Jesus, Father's Day, Juneteenth, Independence Day, Labor Day, Patriot Day, Halloween, Día de los Muertos, Veterans Day, Thanksgiving, Christmas, and Kwanzaa.
 
-Catholic feast days and seasons: Epiphany, Mardi Gras, St. Joseph, Annunciation, Palm Sunday, Divine Mercy Sunday, Ascension (Sunday), Pentecost, Trinity Sunday, Corpus Christi (Sunday), Feast of the Sacred Heart, Immaculate Heart of Mary, Assumption of Mary, All Saints' Day, All Souls' Day, Christ the King, Advent (through Christmas Eve), Gaudete Sunday, Immaculate Conception, and Our Lady of Guadalupe.
+Catholic feast days and seasons: Epiphany, Mardi Gras, St. Joseph, Annunciation, Palm Sunday, Divine Mercy Sunday, Ascension (Sunday), Pentecost, Trinity Sunday, Corpus Christi (Sunday), Feast of the Sacred Heart, Immaculate Heart of Mary, Assumption of Mary, All Saints' Day, All Souls' Day, Christ the King, Advent (through Christmas Eve), Gaudete Sunday, Saint Nicholas, Immaculate Conception, and Our Lady of Guadalupe.
 
 Ascension and Corpus Christi use the Sunday observance. For Thursday, edit the holiday's days from Easter to 39 or 60.
 
