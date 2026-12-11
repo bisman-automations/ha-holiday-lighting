@@ -678,7 +678,11 @@ class HolidayLightingController:
                 self._notify()
                 return
             await self._async_drop_trial()
-            await self._async_end_night(dt_util.now(), include_manual=True, by="button")
+            now = dt_util.now()
+            await self._async_end_night(now, include_manual=True, by="button")
+            # Tonight is done, even when the lights had been on since an
+            # earlier night (always on without the nightly schedule).
+            self.done_night = night_of(now)
             self.status = STATUS_DONE if self.enabled else STATUS_DISABLED
             await self._async_save()
         self._notify()
@@ -1007,10 +1011,12 @@ class HolidayLightingController:
 
     def deadline_for(self, holiday: Holiday | None) -> datetime | None:
         """When lights turned on for `holiday` must turn off."""
-        if self.on_at is None or not self.use_schedule:
+        if self.on_at is None:
             return None
         if self.night.off_at is not None and night_of(self.on_at) == self._night_key:
             return self.night.off_at
+        if not self.use_schedule:
+            return None
         return lights_off_deadline(
             self.on_at,
             self.duration_for(holiday),
@@ -1048,13 +1054,15 @@ class HolidayLightingController:
         time of the next night they will run (tonight, unless tonight is
         already done), recalculated with the duration once they turn on.
         """
-        if not self.enabled or not self.use_schedule:
+        if not self.enabled:
             return None
         if self.running is not None and self.trial is None:
             return self.deadline
         now = dt_util.now()
         if self.night.off_at is not None and self.night.off_at > now:
             return self.night.off_at
+        if not self.use_schedule:
+            return None
         for day, holiday in self._nights_ahead(now):
             off_time = self.off_time_for(holiday, day)
             if off_time is None:
@@ -1351,7 +1359,18 @@ class HolidayLightingController:
             return
 
         if not self.use_schedule:
-            # Always on while enabled.
+            # Always on while enabled, except after "Turn off for tonight" or
+            # past an off time set for tonight on the dashboard.
+            night = night_of(now)
+            off_at = self.night.off_at
+            if off_at is not None and now >= off_at:
+                if self.on_at is not None:
+                    await self._async_end_night(now)
+                self.status = STATUS_DONE
+                return
+            if self.on_at is None and self.done_night == night:
+                self.status = STATUS_DONE
+                return
             if self.on_at is None:
                 self.on_at = now
             self.status = STATUS_ON

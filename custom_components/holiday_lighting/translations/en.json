@@ -28,7 +28,7 @@
           "sun_source": "Sun elevation source"
         },
         "data_description": {
-          "use_schedule": "When off, the lights run whenever the Enabled switch is on.",
+          "use_schedule": "When off, the lights run whenever the Enabled switch is on: darkness and the off times below aren't used. The dashboard's off time for tonight and Turn off for tonight still work.",
           "dark_source": "What decides it is dark enough to turn the lights on.",
           "sun_elevation": "Dark when the sun is below this angle. Sunset is about -0.8°; civil dusk is -6°.",
           "lux_sensor": "Required when dark detection uses illuminance.",
@@ -73,7 +73,7 @@
         },
         "data_description": {
           "default_lights": "Used for new holidays and for holidays with no lights selected. Drag to reorder.",
-          "use_schedule": "When off, the lights run whenever the Enabled switch is on.",
+          "use_schedule": "When off, the lights run whenever the Enabled switch is on: darkness and the off times below aren't used. The dashboard's off time for tonight and Turn off for tonight still work.",
           "dark_source": "What decides it is dark enough to turn the lights on.",
           "sun_elevation": "Dark when the sun is below this angle. Sunset is about -0.8°; civil dusk is -6°.",
           "lux_sensor": "Required when dark detection uses illuminance.",

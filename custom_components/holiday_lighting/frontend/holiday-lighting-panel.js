@@ -760,6 +760,9 @@ class HolidayLightingPanel extends HTMLElement {
       case "no_holiday":
         return s.next ? `No holiday tonight. ${esc(s.next.name)} starts ${this._inDays(s.next.days)}.` : "No holiday tonight.";
       case "on":
+        if (!t.use_schedule && !t.off_at) {
+          return `On since ${esc(clock(t.on_at))}. Not on a nightly schedule: they stay on while <b>Enabled</b> is on.`;
+        }
         return `On since ${esc(clock(t.on_at))}, off at <b>${esc(fmtTime(t.off_at))}</b>.`;
       case "done_for_tonight":
         return `Done for tonight. Next on ${t.next_on ? `about <b>${esc(fmtTime(t.next_on))}</b>` : "when it's dark"}.`;

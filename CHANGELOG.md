@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.1] - 2026-12-11
+
+### Fixed
+
+- **Off tonight without the nightly schedule.** With **Use nightly schedule** off, an off time set for tonight on the sidebar page was ignored and not shown, and **Turn off for tonight** was undone a minute later because the lights came straight back on. Both now hold until the next night (noon), and the page shows the off time.
+
+### Changed
+
+- **Clearer wording when the schedule is off.** The sidebar page says the lights aren't on a nightly schedule instead of showing an empty off time, and the **Use nightly schedule** setting says that darkness and the off times aren't used while it's off.
+
 ## [1.16.0] - 2026-12-06
 
 ### Added
@@ -353,6 +363,7 @@ First release.
 - One schedule applies to all holidays.
 - Requires Home Assistant 2026.2 or newer.
 
+[1.16.1]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.13.4...v1.14.0

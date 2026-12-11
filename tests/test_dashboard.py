@@ -496,3 +496,52 @@ async def test_not_set_up(hass: HomeAssistant, hass_ws_client) -> None:
     client = await hass_ws_client(hass)
     reply = await _ws(client, type=f"{DOMAIN}/state")
     assert reply["error"]["code"] == "not_loaded"
+
+
+async def test_without_schedule_off_tonight_and_turn_off_hold(
+    hass: HomeAssistant,
+    hass_ws_client,
+    hass_admin_user: MockUser,
+    freezer: FrozenDateTimeFactory,
+    tz,  # noqa: F811
+) -> None:
+    """With the nightly schedule off, tonight's off time and "Turn off for
+    tonight" still hold until the next night (1.16.1)."""
+    freezer.move_to(datetime(2026, 10, 20, 18, 0, tzinfo=tz))
+    calls = _lights(hass)
+    entry = _entry(use_schedule=False)
+    with patch(DARK, return_value=False):
+        await _start(hass, entry)
+        controller = entry.runtime_data
+        client = await _client(hass, hass_ws_client, hass_admin_user)
+        assert controller.status == "on"
+
+        # An off time for tonight is shown and kept.
+        reply = await _ws(client, type=f"{DOMAIN}/off_tonight", off_at="21:15")
+        assert reply["result"]["timeline"]["off_at"] is not None
+        assert controller.next_off() == datetime(2026, 10, 20, 21, 15, tzinfo=tz)
+
+        calls["off"].clear()
+        await _tick(hass, freezer, datetime(2026, 10, 20, 21, 16, tzinfo=tz))
+        assert calls["off"]
+        assert controller.status == "done_for_tonight"
+
+        # They stay off for the rest of the night.
+        calls["on"].clear()
+        await _tick(hass, freezer, datetime(2026, 10, 20, 23, 0, tzinfo=tz))
+        assert calls["on"] == []
+        assert controller.status == "done_for_tonight"
+
+        # The next night they run again.
+        await _tick(hass, freezer, datetime(2026, 10, 21, 13, 0, tzinfo=tz))
+        assert controller.status == "on"
+        assert calls["on"]
+
+        # "Turn off for tonight" holds too, though they've been on since
+        # yesterday afternoon.
+        await _tick(hass, freezer, datetime(2026, 10, 22, 19, 0, tzinfo=tz))
+        await controller.async_force_off()
+        calls["on"].clear()
+        await _tick(hass, freezer, datetime(2026, 10, 22, 19, 5, tzinfo=tz))
+        assert calls["on"] == []
+        assert controller.status == "done_for_tonight"

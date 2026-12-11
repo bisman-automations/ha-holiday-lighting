@@ -68,7 +68,7 @@ Or go to **Settings → Devices & services → Add integration → Holiday Light
 
 | Setting | What it does |
 | --- | --- |
-| Use nightly schedule | Off: lights run whenever the **Enabled** switch is on. |
+| Use nightly schedule | Off: lights run whenever the **Enabled** switch is on, and darkness and the off times aren't used. The sidebar page's **Off tonight at** and **Turn off for tonight** still work until the next night. |
 | Dark detection | Sun elevation, illuminance sensor, or either. With **either**, one of them is enough: the lights start when the sun is low *or* the sensor reads dark. |
 | Sun elevation threshold | Dark when the sun is below this angle (default −2°, just after sunset; civil dusk is −6°). |
 | Sun elevation source | Optional. Read the elevation from the Sun integration (`sun.sun`) or any sensor reporting degrees. Empty calculates it from your home location. If the entity is unavailable, the calculation is used instead. |
