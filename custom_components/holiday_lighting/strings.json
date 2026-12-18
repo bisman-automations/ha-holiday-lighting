@@ -333,7 +333,8 @@
       "options": {
         "sun": "Sun elevation",
         "lux": "Illuminance sensor",
-        "either": "Either (whichever is dark first)"
+        "either": "Either (whichever is dark first)",
+        "both": "Both (the sun is low and the sensor reads dark)"
       }
     },
     "mode": {

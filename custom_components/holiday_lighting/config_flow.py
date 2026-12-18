@@ -84,10 +84,9 @@ from .const import (
     CONF_WEEK,
     CONF_WEEKDAY,
     CONF_WEEKEND_OFF_TIME,
-    DARK_EITHER,
-    DARK_LUX,
     DARK_SOURCES,
     DARK_SUN,
+    DARK_USES_LUX,
     DEFAULT_INTERVAL,
     DEFAULT_LUX_THRESHOLD,
     DEFAULT_OFF_TIME,
@@ -310,7 +309,7 @@ def _schedule_schema(values: dict[str, Any]) -> vol.Schema:
 
 def _validate_schedule(user_input: dict[str, Any]) -> dict[str, str]:
     errors: dict[str, str] = {}
-    if user_input[CONF_DARK_SOURCE] in (DARK_LUX, DARK_EITHER) and not user_input.get(
+    if user_input[CONF_DARK_SOURCE] in DARK_USES_LUX and not user_input.get(
         CONF_LUX_SENSOR
     ):
         errors[CONF_LUX_SENSOR] = "lux_sensor_required"

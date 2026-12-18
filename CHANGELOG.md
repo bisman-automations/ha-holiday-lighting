@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.17.0] - 2026-12-18
+
+### Added
+
+- **Dark detection: Both.** A new choice under **Dark detection** turns the lights on only when the sun is low *and* the illuminance sensor reads dark. Use it when a sensor in the shade, or indoors, reads dark during the day and the lights came on as soon as you switched holiday lighting on. **Either** works as before: one of the two is enough.
+
+### Fixed
+
+- **Last nights lists daytime runs under the right day.** Lights turned on and off in the morning (to try them, or with **Turn on now**) were listed under the night before, and replaced that night's entry. They're now listed under the day they ran, and the night before stays in the list. Lights still on after midnight count for the evening they started, as before.
+
 ## [1.16.1] - 2026-12-11
 
 ### Fixed
@@ -363,6 +373,7 @@ First release.
 - One schedule applies to all holidays.
 - Requires Home Assistant 2026.2 or newer.
 
+[1.17.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.16.1...v1.17.0
 [1.16.1]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/bisman-automations/ha-holiday-lighting/compare/v1.14.0...v1.15.0

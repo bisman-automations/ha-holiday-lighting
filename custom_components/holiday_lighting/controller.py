@@ -91,9 +91,10 @@ from .const import (
     CONF_TRANSITION,
     CONF_USE_SCHEDULE,
     CONF_WEEKEND_OFF_TIME,
-    DARK_EITHER,
-    DARK_LUX,
+    DARK_BOTH,
     DARK_SUN,
+    DARK_USES_LUX,
+    DARK_USES_SUN,
     DEFAULT_HOLIDAY_ID,
     DEFAULT_INTERVAL,
     DEFAULT_LUX_THRESHOLD,
@@ -547,7 +548,7 @@ class HolidayLightingController:
         self._unsubs.append(
             async_track_time_interval(self.hass, self._async_tick, EVALUATE_INTERVAL)
         )
-        if self.lux_sensor and self.dark_source in (DARK_LUX, DARK_EITHER):
+        if self.lux_sensor and self.dark_source in DARK_USES_LUX:
             self._unsubs.append(
                 async_track_state_change_event(
                     self.hass, [self.lux_sensor], self._async_lux_changed
@@ -922,7 +923,7 @@ class HolidayLightingController:
         running = self.running
         assert running is not None and self.on_at is not None
         entry = {
-            "night": night.isoformat(),
+            "night": self._history_day(night).isoformat(),
             "holiday": running.name,
             "colors": list(running.colors),
             "on": self.on_at.isoformat(),
@@ -931,8 +932,30 @@ class HolidayLightingController:
             "manual": sorted(self.night.overridden),
             "unavailable": sorted(self.night.unavailable),
         }
-        self.history = [h for h in self.history if h.get("night") != entry["night"]]
+        # The same run logged again replaces itself; another run on the same
+        # day (a test in the morning, then the evening) is kept as well.
+        self.history = [
+            h
+            for h in self.history
+            if (h.get("night"), h.get("on")) != (entry["night"], entry["on"])
+        ]
         self.history = [*self.history, entry][-HISTORY_NIGHTS:]
+
+    def _history_day(self, night: date) -> date:
+        """The day a run is listed under in the dashboard's history.
+
+        A night belongs to the evening it started, so lights still on after
+        midnight count for the evening before. Lights turned on in the
+        morning while the sun was up (a test, Turn on now, or no nightly
+        schedule) belong to that day instead, not to the night before.
+        """
+        on_at = self.on_at
+        if on_at is None:
+            return night
+        local = dt_util.as_local(on_at)
+        if local.date() != night and self._sun_elevation_at(on_at) >= 0:
+            return local.date()
+        return night
 
     def nights_ahead(self, count: int = 21) -> list[tuple[date, Holiday | None]]:
         """What each coming night will show (tonight first)."""
@@ -1125,7 +1148,7 @@ class HolidayLightingController:
 
     def _first_dark_between(self, start: datetime, end: datetime) -> datetime | None:
         """When the sun first drops below the dark threshold, to the minute."""
-        if self.dark_source not in (DARK_SUN, DARK_EITHER):
+        if self.dark_source not in DARK_USES_SUN:
             return None
         if start >= end:
             return None
@@ -1163,15 +1186,18 @@ class HolidayLightingController:
     def is_dark(self) -> bool:
         """Whether it is dark enough to start the lights."""
         sun_dark = lux_dark = False
-        if self.dark_source in (DARK_SUN, DARK_EITHER):
+        if self.dark_source in DARK_USES_SUN:
             sun_dark = self.current_sun_elevation() < self.sun_elevation
-        if self.dark_source in (DARK_LUX, DARK_EITHER) and self.lux_sensor:
+        if self.dark_source in DARK_USES_LUX and self.lux_sensor:
             state = self.hass.states.get(self.lux_sensor)
             if state and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 try:
                     lux_dark = float(state.state) < self.lux_threshold
                 except ValueError:
                     lux_dark = False
+        if self.dark_source == DARK_BOTH:
+            # An unreadable sensor never counts as dark.
+            return sun_dark and lux_dark
         return sun_dark or lux_dark
 
     def sun_elevation_from_source(self) -> float | None:

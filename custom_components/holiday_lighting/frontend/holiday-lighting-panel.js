@@ -778,7 +778,7 @@ class HolidayLightingPanel extends HTMLElement {
             : `it's <b>${esc(Math.round(t.lux))} lx</b> and they come on below ${esc(t.lux_threshold)} lx`);
         }
         const when = t.next_on ? ` About ${esc(fmtTime(t.next_on))}.` : "";
-        return `Waiting for dark: ${parts.join(", or ")}.${when}`;
+        return `Waiting for dark: ${parts.join(t.dark_source === "both" ? ", and " : ", or ")}.${when}`;
       }
       default:
         return "";

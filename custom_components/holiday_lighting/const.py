@@ -90,7 +90,12 @@ CONF_RESPECT_MANUAL: Final = "respect_manual"
 DARK_SUN: Final = "sun"
 DARK_LUX: Final = "lux"
 DARK_EITHER: Final = "either"
-DARK_SOURCES: Final = [DARK_SUN, DARK_LUX, DARK_EITHER]
+# Both: the sun is low and the illuminance sensor reads dark (1.17.0).
+DARK_BOTH: Final = "both"
+DARK_SOURCES: Final = [DARK_SUN, DARK_LUX, DARK_EITHER, DARK_BOTH]
+# Dark detection choices that read the sun / the illuminance sensor.
+DARK_USES_SUN: Final = (DARK_SUN, DARK_EITHER, DARK_BOTH)
+DARK_USES_LUX: Final = (DARK_LUX, DARK_EITHER, DARK_BOTH)
 
 DEFAULT_SUN_ELEVATION: Final = -2.0
 DEFAULT_LUX_THRESHOLD: Final = 20.0
